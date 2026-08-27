@@ -13,9 +13,6 @@ DSH（DeepSeek Harness）本地跨会话记忆插件：捕获每轮对话摘要�
 | **memory_search** | 纯 JS 关键词匹配，翻**全部**日文件（不止最近 2 天），供模型主动捞更早记忆 |
 | **兼容 opencode** | 与 opencode memsearch 插件共用 `.memsearch/memory/` 目录和锚点格式，互读互不覆盖 |
 
-## 为什么不用 @zilliz/memsearch-dsh
-
-memsearch CLI 依赖 pymilvus → numpy，而本机 CPU 只有 `cx16/sse4_2`，达不到 x86-64-v2 基线，numpy import 即崩；opencode 侧的 `memory_search` 也一直返回 traceback。实际可用的只有「capture 写 md」+「开场读 md 注入」两条纯文本链路，本插件把这两条做成完整实现，并额外补了纯 JS 的按需召回工具。
 
 ## 安装
 
