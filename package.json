@@ -1,0 +1,19 @@
+{
+  "name": "dsh-local-memory",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH local cross-session memory plugin: capture turn summaries, inject recent days, and search all historical memory with pure JS keyword matching.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke-test.mjs",
+    "install": "bash scripts/install.sh"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
