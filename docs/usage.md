@@ -2,6 +2,19 @@
 
 ## Install / update
 
+### Official DSH plugin install (recommended)
+
+```bash
+dsh plugin --profile web add github:caopu16/dsh-local-memory
+# or from the harness source tree:
+# pnpm dsh plugin --profile web add github:caopu16/dsh-local-memory
+```
+
+The package declares `dsh.bundle.patch` and ships committed `lib/` build
+output, so the git install does not run a prepare/build script.
+
+### Local development install
+
 ```bash
 cd ~/dsh-local-memory
 bash scripts/install.sh
@@ -24,13 +37,13 @@ and searches the real `/home/ubuntu/project/jereh` memory directory.
 
 ## Manual profile entry
 
-If `install.sh` cannot find an existing `- id: local-memory` entry, add it
-manually to `~/.dsh/profiles/web/cordis.patch.yml`:
+If you are not using the official bundle install, add it manually to
+`~/.dsh/profiles/web/cordis.patch.yml`:
 
 ```yaml
 - insert:
     - id: local-memory
-      name: '/home/ubuntu/dsh-local-memory/src/index.mjs'
+      name: 'dsh-local-memory'
 ```
 
 Then restart DSH.
@@ -41,7 +54,7 @@ Example `cordis.patch.yml` entry with overrides:
 
 ```yaml
 - id: local-memory
-  name: '/home/ubuntu/dsh-local-memory/src/index.mjs'
+  name: 'dsh-local-memory'
   config:
     injectDays: 3
     searchMaxResults: 10

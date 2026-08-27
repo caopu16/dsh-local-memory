@@ -16,6 +16,23 @@ DSH（DeepSeek Harness）本地跨会话记忆插件：捕获每轮对话摘要�
 
 ## 安装
 
+### 官方方式（推荐）
+
+项目声明了 DSH bundle（`dsh.bundle.patch`），可以通过 DSH 官方插件命令安装：
+
+```bash
+# 已安装 dsh CLI 时
+dsh plugin --profile web add github:caopu16/dsh-local-memory
+
+# 从 deepseek-harness 源码运行时
+cd /path/to/deepseek-harness
+pnpm dsh plugin --profile web add github:caopu16/dsh-local-memory
+```
+
+`lib/` 构建产物已提交，因此 git 源码安装不需要运行 `prepare` 构建脚本，也不会触发 pnpm ≥10 的 `allowBuilds` 拦截。
+
+### 本地开发安装（备选）
+
 ```bash
 cd ~/dsh-local-memory
 bash scripts/install.sh
@@ -30,11 +47,11 @@ bash scripts/install.sh
 
 ## 配置
 
-插件在 `~/.dsh/profiles/web/cordis.patch.yml` 中加载，可通过 `config:` 覆盖默认值：
+官方安装后，插件由 bundle 自带的 `cordis.patch.yml` 挂载，行名为包名 `dsh-local-memory`。要覆盖配置，在 `~/.dsh/profiles/web/cordis.patch.yml` 中 patch 同一行：
 
 ```yaml
 - id: local-memory
-  name: '/home/ubuntu/dsh-local-memory/src/index.mjs'
+  name: 'dsh-local-memory'
   config:
     injectDays: 3
     searchMaxResults: 10
@@ -81,8 +98,11 @@ memory_search(query: "flyway V22", top_k: 5)
 │   ├── capture.mjs     # turn 渲染、摘要、写日文件
 │   ├── inject.mjs      # 最近记忆读取与快照消息
 │   └── search.mjs      # 纯 JS 关键词召回与结果格式化
+├── lib/                # 构建产物（已提交，供官方 dsh plugin 安装使用）
+├── cordis.patch.yml    # DSH bundle 补丁层声明
 ├── scripts/
-│   ├── install.sh      # 安装到 DSH web profile
+│   ├── build.mjs       # 把 src/ 构建到 lib/
+│   ├── install.sh      # 本地开发安装到 DSH web profile
 │   └── smoke-test.mjs  # 加载插件并真实执行 memory_search
 ├── test/
 │   └── search.test.mjs # search 单元测试（node:test）

@@ -1,0 +1,6 @@
+# The configuration layer this bundle contributes when a profile lists it.
+# The row id is `local-memory`; the name must be the published package name so
+# the DSH loader resolves it from the profile's node_modules.
+- insert:
+    - id: local-memory
+      name: 'dsh-local-memory'
