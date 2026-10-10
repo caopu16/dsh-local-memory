@@ -13,17 +13,24 @@
   the existing vector path was never functional here.
 - Editing core DSH packages. Everything lives in this standalone plugin project
   and the user-level DSH profile patch.
+- Reading arbitrary session history synchronously. DSH 0.2 deprecated that
+  access; the per-turn transcript comes from a projection instead. See
+  [migration-0.2.md](migration-0.2.md).
 
 ## Data flow
 
 ```
+every committed event
+  └─ projection.mjs: fold the open turn's transcript (framework-driven)
+
 turn/end
-  └─ capture.mjs: renderTurn -> summarizeTurn (ctx.llm) -> writeCapture
+  └─ capture.mjs: renderTurn (reads the projection, NOT session.events)
+       -> summarizeTurn (ctx.llm) -> writeCapture
        -> <project>/.memsearch/memory/YYYY-MM-DD.md
 
 agent/pre-step (step 1)
   └─ inject.mjs: recentMemories (last N daily files)
-       -> plugin snapshot message appended to the turn
+       -> 'local-memory' snapshot message appended to the turn
 
 memory_search tool
   └─ search.mjs: read all daily files -> split by ### headings
@@ -40,14 +47,15 @@ Daily file:
 ## Session 08:49
 
 ### 08:49
-<!-- session:ses_xxx turn:msg_xxx db:/path/to/opencode.db -->
+<!-- session:ses_xxx turn:3 db:session:ses_xxx -->
 - User ...
 - Assistant ...
 ```
 
 - `### HH:MM` starts one captured turn block.
-- The anchor makes capture idempotent and lets a future tool trace back to the
-  original session log.
+- The anchor makes capture idempotent and records the originating session id so
+  a future tool can trace back to it. The field is still named `db:` to stay
+  byte-compatible with the opencode memsearch anchor format.
 - The directory is resolved from the session project dir or `MEMSEARCH_DIR`.
 
 ## Search scoring

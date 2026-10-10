@@ -1,5 +1,8 @@
 # Usage
 
+Requires DSH 0.2.x (alpha line): `>=0.2.1-alpha.0 <0.3.0`. For what changed
+from 0.1.x, see [migration-0.2.md](migration-0.2.md).
+
 ## Install / update
 
 ### Official DSH plugin install (recommended)
@@ -32,8 +35,9 @@ cd ~/dsh-local-memory
 npm run smoke
 ```
 
-The smoke test loads the plugin with a fake context, registers `memory_search`,
-and searches the real `/home/ubuntu/project/jereh` memory directory.
+The smoke test loads the plugin with a 0.2.x-shaped fake context, registers
+`memory_search`, drives one turn through the session projection, and searches a
+real memory directory (override with `MEMORY_PROJECT`).
 
 ## Manual profile entry
 
@@ -90,6 +94,13 @@ Returned text includes the daily file, `### HH:MM` heading, score, and up to
   `~/dsh-local-memory/src/index.mjs`.
 - Confirm `node_modules/@deepseek-ai/dsh-tools` and `dsh-llm` symlinks exist
   after `scripts/install.sh`.
+
+### Memory stops being captured after a DSH upgrade
+
+Check the installed plugin version against the harness version. Plugin 0.1.x on
+DSH 0.2.x captures nothing: it reads the removed `session.events` getter and
+silently bails. Upgrade to 0.2.0+ (`dsh plugin --profile web add
+github:caopu16/dsh-local-memory`), restart DSH, and open a new session.
 
 ### Summarization falls back to raw transcript
 

@@ -34,11 +34,18 @@ export function textFromContent(content) {
     .trim()
 }
 
-/** Original session log path for anchors; empty string when unavailable. */
-export function sessionLogPath(ctx, session) {
-  try {
-    const loc = ctx.sessionPersistence?.locate?.(session?.header)
-    if (loc && typeof loc.path === 'string') return loc.path
-  } catch { /* optional capability; missing must not break capture */ }
-  return ''
+/**
+ * Session reference recorded in the anchor's `db:` field.
+ *
+ * DSH 0.2.x removed `SessionPersistence.locate()` from the public service
+ * surface (the jsonl backend made it private, and its async replacement
+ * `resolveCurrentLog` is backend-specific). The anchor only needs a stable
+ * handle back to the originating session, so record the session id instead of
+ * a filesystem path — it stays valid regardless of storage backend, and
+ * `dsh session` can resolve it. Still called `db:` to keep the anchor format
+ * byte-compatible with the opencode memsearch plugin.
+ */
+export function sessionLogPath(_ctx, session) {
+  const id = session?.header?.id ?? session?.id
+  return typeof id === 'string' ? 'session:' + id : ''
 }

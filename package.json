@@ -1,6 +1,6 @@
 {
   "name": "dsh-local-memory",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DSH local cross-session memory plugin: capture turn summaries, inject recent days, and search all historical memory with pure JS keyword matching.",
   "type": "module",
   "main": "lib/index.mjs",
@@ -24,8 +24,9 @@
     "install": "bash scripts/install.sh"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-llm": "*",
-    "@deepseek-ai/dsh-tools": "*"
+    "@deepseek-ai/dsh-llm": ">=0.2.1-alpha.0 <0.3.0",
+    "@deepseek-ai/dsh-session-projection": ">=0.2.1-alpha.0 <0.3.0",
+    "@deepseek-ai/dsh-tools": ">=0.2.1-alpha.0 <0.3.0"
   },
   "dsh": {
     "bundle": {
@@ -33,6 +34,6 @@
     }
   },
   "engines": {
-    "node": ">=18"
+    "node": "^22.19.0 || >=24.0.0"
   }
 }

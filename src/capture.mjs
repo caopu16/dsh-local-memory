@@ -3,61 +3,28 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DAILY_FILE_RE, PLUGIN_NAME, SUMMARIZE_SYSTEM } from './constants.mjs'
-import { todayStr, hhmmStr, textFromContent } from './util.mjs'
+import { DAILY_FILE_RE, PROJECTION_KEY, SOURCE_KIND, SUMMARIZE_SYSTEM } from './constants.mjs'
+import { todayStr, hhmmStr } from './util.mjs'
 
 /**
- * Render one finished turn as plain text.
- * Keeps only [User] / [Assistant] text and a compact tool-name count — not tool
- * arguments/results, which are noisy and can be recovered from the session log.
+ * Read the finished turn for this `turn/end` from the session projection.
+ *
+ * DSH 0.2.x removed the synchronous `session.events` getter this used to scan,
+ * and deprecated arbitrary synchronous history reads. The projection keeps the
+ * folded transcript up to date as events commit, so capture reads maintained
+ * state at the exact turn boundary instead of walking the log.
  */
-export function renderTurn(session, turnEndEvent, maxChars) {
+export function renderTurn(ctx, session, turnEndEvent, maxChars) {
   const turn = turnEndEvent?.data?.turn
   if (typeof turn !== 'number') return null
-  const events = session?.events
-  if (!Array.isArray(events)) return null
-
-  const startIndex = events.findIndex((e) => e.type === 'turn/start' && e.data?.turn === turn)
-  if (startIndex < 0) return null
-  const endIndex = events.findIndex((e) => e.type === 'turn/end' && e.data?.turn === turn)
-  const turnEvents = endIndex > startIndex ? events.slice(startIndex + 1, endIndex) : []
-
-  const lines = ['=== Turn ' + turn + ' ===']
-  let userText = ''
-  const toolNames = []
-  for (const event of turnEvents) {
-    if (event.type === 'user/message') {
-      // Only real user messages: plugin snapshots (including our own memory block)
-      // have source.kind !== 'user' and must be excluded to avoid self-repetition.
-      if (event.data?.source?.kind !== 'user') continue
-      const text = textFromContent(event.data?.content)
-      if (!text) continue
-      if (!userText) userText = text
-      lines.push('', '[User]: ' + text)
-    } else if (event.type === 'assistant/message') {
-      const text = textFromContent(event.data?.message?.content)
-      if (!text) continue
-      lines.push('', '[Assistant]: ' + text)
-    } else if (event.type === 'tool/call') {
-      const toolName = event.data?.name
-      if (toolName) toolNames.push(toolName)
-    }
-  }
-  if (!userText) return null
-
-  if (toolNames.length > 0) {
-    // Compress tool calls into one count line: enough shape, no context flood.
-    const counts = new Map()
-    for (const t of toolNames) counts.set(t, (counts.get(t) || 0) + 1)
-    const summary = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .map(([t, n]) => (n > 1 ? t + '×' + n : t))
-      .join(', ')
-    lines.push('', '[Tools]: ' + summary)
-  }
-
-  const render = lines.join('\n').slice(0, maxChars).trim()
-  return { render, userText }
+  const state = ctx.sessionProjections?.stateOf?.(session, PROJECTION_KEY)
+  const done = state?.done
+  // `done` holds the turn the fold just closed; a mismatch means this event is
+  // not the one the projection finished (replay, or a turn with no prompt).
+  if (!done || done.turn !== turn) return null
+  const render = done.render.slice(0, maxChars).trim()
+  if (!render) return null
+  return { render, userText: done.userText }
 }
 
 /** Whether this turn was already captured (anchor-based idempotency). */
@@ -110,7 +77,7 @@ export async function summarizeTurn(ctx, opts, render, agent) {
   try {
     const messages = [createUserMessage({
       content: [{ type: 'text', text: 'Transcript:\n' + render }],
-      source: { kind: 'plugin', plugin: PLUGIN_NAME },
+      source: { kind: SOURCE_KIND },
     })]
     const assembler = new BlockAssembler()
     for await (const chunk of ctx.llm.stream({

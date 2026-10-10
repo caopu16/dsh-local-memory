@@ -4,6 +4,12 @@ DSH（DeepSeek Harness）本地跨会话记忆插件：捕获每轮对话摘要�
 
 纯 JS / 纯文本实现，零 native 依赖。不依赖 memsearch CLI / pymilvus / numpy，因此不受本机 CPU 达不到 x86-64-v2 基线的影响。
 
+## 版本要求
+
+当前版本 **0.2.0**，适配 DSH **0.2.x（alpha 线）**，要求 `>=0.2.1-alpha.0 <0.3.0`。
+
+0.1.x 只能跑在 DSH 0.1.x 上：0.2 改了三处插件契约，旧版本在 0.2.x 上会直接坏掉（capture 静默不写、注入消息被拒）。详见 [docs/migration-0.2.md](docs/migration-0.2.md)。
+
 ## 功能
 
 | 能力 | 说明 |
@@ -93,9 +99,10 @@ memory_search(query: "flyway V22", top_k: 5)
 ~/dsh-local-memory/
 ├── src/
 │   ├── index.mjs       # 插件入口：apply / name / inject
-│   ├── constants.mjs   # 默认配置、marker、摘要系统提示
+│   ├── constants.mjs   # 默认配置、marker、source kind、projection key
 │   ├── util.mjs        # 日期、路径、内容块等公共工具
-│   ├── capture.mjs     # turn 渲染、摘要、写日文件
+│   ├── projection.mjs  # session projection：折叠每轮对话（0.2 必需）
+│   ├── capture.mjs     # 读 projection、摘要、写日文件
 │   ├── inject.mjs      # 最近记忆读取与快照消息
 │   └── search.mjs      # 纯 JS 关键词召回与结果格式化
 ├── lib/                # 构建产物（已提交，供官方 dsh plugin 安装使用）
@@ -105,10 +112,12 @@ memory_search(query: "flyway V22", top_k: 5)
 │   ├── install.sh      # 本地开发安装到 DSH web profile
 │   └── smoke-test.mjs  # 加载插件并真实执行 memory_search
 ├── test/
-│   └── search.test.mjs # search 单元测试（node:test）
+│   ├── search.test.mjs     # search 单元测试（node:test）
+│   └── projection.test.mjs # projection 折叠单元测试
 ├── docs/
 │   ├── design.md       # 设计说明
-│   └── usage.md        # 详细使用与排障
+│   ├── usage.md        # 详细使用与排障
+│   └── migration-0.2.md # 0.1 → 0.2 适配说明
 ├── package.json
 └── README.md
 ```
